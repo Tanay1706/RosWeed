@@ -1,0 +1,5 @@
+string command               # START | STOP | ABORT
+string detail
+---
+bool accepted
+string message

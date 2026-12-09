@@ -1,0 +1,6 @@
+bool unload_bin
+bool recharge_battery
+---
+bool success
+aqua_msgs/ResourceState resources_after
+string message

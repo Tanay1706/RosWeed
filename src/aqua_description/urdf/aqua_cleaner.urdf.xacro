@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<robot name="aqua_cleaner" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="hull_length" value="0.90"/>
+  <xacro:property name="hull_width" value="0.28"/>
+  <xacro:property name="hull_height" value="0.18"/>
+  <xacro:property name="hull_separation" value="0.46"/>
+
+  <link name="base_link">
+    <inertial>
+      <mass value="14"/>
+      <inertia ixx="0.8" ixy="0" ixz="0" iyy="1.1" iyz="0" izz="1.6"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.12"/>
+      <geometry><box size="0.65 0.72 0.08"/></geometry>
+      <material name="deck"><color rgba="1 0.62 0.08 1"/></material>
+    </visual>
+  </link>
+
+  <link name="hull_port">
+    <visual>
+      <geometry>
+        <box size="${hull_length} ${hull_width} ${hull_height}"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <link name="hull_starboard">
+    <visual>
+      <geometry>
+        <box size="${hull_length} ${hull_width} ${hull_height}"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="hull_port_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="hull_port"/>
+    <origin xyz="0.0 ${hull_separation / 2.0} 0.0" rpy="0 0 0"/>
+  </joint>
+
+  <joint name="hull_starboard_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="hull_starboard"/>
+    <origin xyz="0.0 ${-hull_separation / 2.0} 0.0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="camera_link"/>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.35 0.0 0.45" rpy="0 0 0"/>
+  </joint>
+
+  <link name="lidar_link"/>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0.0 0.0 0.55" rpy="0 0 0"/>
+  </joint>
+
+  <link name="intake_link">
+    <visual>
+      <geometry><box size="0.27 0.45 0.08"/></geometry>
+      <material name="intake"><color rgba="0.13 0.15 0.18 1"/></material>
+    </visual>
+  </link>
+  <joint name="intake_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="intake_link"/>
+    <origin xyz="0.55 0.0 0.05" rpy="0 0 0"/>
+  </joint>
+  <!-- Planar motion at the waterline for the Gazebo demo. -->
+  <gazebo reference="base_link"><gravity>false</gravity></gazebo>
+  <gazebo>
+    <plugin filename="gz-sim-velocity-control-system" name="gz::sim::systems::VelocityControl">
+      <topic>/model/aqua_cleaner/cmd_vel</topic>
+    </plugin>
+  </gazebo>
+</robot>

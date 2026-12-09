@@ -1,0 +1,7 @@
+# Test-only. Server exists only when enable_fault_injection:=true.
+string fault_kind            # tangled_weed|blocked_path|stale_detection|full_bin|low_battery|bridge_loss
+bool active
+string target_hint           # optional "trk_003" or entity hint
+---
+bool ok
+string message
