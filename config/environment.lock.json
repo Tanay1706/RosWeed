@@ -1,0 +1,51 @@
+{
+  "apt": {
+    "gazebo_source": "ros_gz vendor packages (Harmonic)",
+    "ros_repository": "http://packages.ros.org/ros2/ubuntu",
+    "ros_suite": "noble"
+  },
+  "gazebo": {
+    "cli_package": "0.0.8-1noble.20261025.230735",
+    "sim": "8.15.0",
+    "sim_package": "0.0.13-1noble.20261031.125555"
+  },
+  "generated_utc": "2026-12-09T04:47:46Z",
+  "image": {
+    "base": "ubuntu:24.04",
+    "base_digest": "docker.io/library/ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+    "id": "a19b64ee9c56e32a7146b56cf722217e94189bd09c21d22498004a33d2ad512b",
+    "name": "localhost/aquaclean:jazzy"
+  },
+  "os": {
+    "codename": "noble",
+    "pretty_name": "Ubuntu 24.04.5 LTS",
+    "version_id": "24.04"
+  },
+  "packages": {
+    "build-essential": "12.10ubuntu1",
+    "cmake": "3.28.3-1build7",
+    "python3-colcon-common-extensions": "0.3.0-100",
+    "python3-opencv": "4.6.0+dfsg-13.1ubuntu1",
+    "python3-pytest": "7.4.4-1",
+    "ros-jazzy-nav2-bringup": "1.3.14-1noble.20261109.092855",
+    "ros-jazzy-navigation2": "1.3.14-1noble.20261109.092756",
+    "ros-jazzy-ros-base": "0.11.0-1noble.20261105.164630",
+    "ros-jazzy-ros-gz": "1.0.25-1noble.20261105.155008",
+    "ros-jazzy-rosidl-default-generators": "1.6.1-1noble.20261105.052201",
+    "ros-jazzy-rosidl-default-runtime": "1.6.1-1noble.20261105.052217",
+    "ros-jazzy-rviz2": "14.1.24-1noble.20261105.153247"
+  },
+  "python": {
+    "executable": "/usr/bin/python3",
+    "implementation": "CPython",
+    "version": "3.12.3"
+  },
+  "ros": {
+    "base_version": "0.11.0-1noble.20261105.164630",
+    "distro": "jazzy",
+    "nav2_version": "1.3.14-1noble.20261109.092756",
+    "rmw": "rmw_fastrtps_cpp",
+    "ros_gz_version": "1.0.25-1noble.20261105.155008"
+  },
+  "schema_version": 1
+}

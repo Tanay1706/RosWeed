@@ -1,0 +1,2 @@
+# Nav2 parameters. M3 fills the planner, controller, and costmap entries.
+{}

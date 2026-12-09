@@ -1,0 +1,24 @@
+# ROS 2 and colcon outputs
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+
+# Runtime artifacts; only fixtures and the final evidence corpus are committed
+results/*
+!results/.gitkeep
+
+# Report tooling environments and verification scratch space
+report/.venv/
+report/.verify/
+report/**/__pycache__/
+
+# Editor and OS noise
+.DS_Store
+*.swp

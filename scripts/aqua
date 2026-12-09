@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# AquaClean host entry point.
+#
+# Every command except `image` runs inside the pinned rootless-Podman image
+# with the repository mounted at /ws. The host needs Podman, not ROS 2.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+IMAGE="${AQUA_IMAGE:-localhost/aquaclean:jazzy}"
+CONTAINERFILE="${ROOT}/docker/Containerfile"
+
+log() {
+    printf '%s\n' "$*" >&2
+}
+
+die() {
+    printf 'aqua: %s\n' "$*" >&2
+    exit 1
+}
+
+require_podman() {
+    command -v podman >/dev/null 2>&1 || die "podman is not installed"
+}
+
+image_exists() {
+    podman image exists "${IMAGE}"
+}
+
+build_image() {
+    require_podman
+    log "aqua: building ${IMAGE} (this is the slow path; layers are cached)"
+    podman build \
+        --build-arg "UID=$(id -u)" \
+        --build-arg "GID=$(id -g)" \
+        --tag "${IMAGE}" \
+        --file "${CONTAINERFILE}" \
+        "${ROOT}/docker"
+}
+
+ensure_image() {
+    if ! image_exists; then
+        build_image
+    fi
+}
+
+run_in_container() {
+    ensure_image
+    local flags=(-i)
+    if [ -t 0 ] && [ -t 1 ]; then
+        flags=(-it)
+    fi
+    podman run --rm "${flags[@]}" \
+        --userns=keep-id \
+        --volume "${ROOT}:/ws" \
+        --workdir /ws \
+        "${IMAGE}" "$@"
+}
+
+cmd_image() {
+    require_podman
+    if [ "${1:-}" = "--force" ]; then
+        build_image
+    elif image_exists; then
+        log "aqua: image ${IMAGE} already exists (use 'image --force' to rebuild)"
+    else
+        build_image
+    fi
+}
+
+cmd_build() {
+    run_in_container bash -lc \
+        'colcon build --symlink-install --event-handlers console_direct+'
+}
+
+cmd_check() {
+    run_in_container bash scripts/check.sh "$@"
+}
+
+cmd_env_lock() {
+    ensure_image
+    local image_id base_digest
+    image_id="$(podman image inspect --format '{{.Id}}' "${IMAGE}")"
+    base_digest="$(podman image inspect --format '{{index .RepoDigests 0}}' docker.io/library/ubuntu:24.04 2>/dev/null || true)"
+    podman run --rm \
+        --userns=keep-id \
+        --volume "${ROOT}:/ws" \
+        --workdir /ws \
+        --env "AQUA_IMAGE_NAME=${IMAGE}" \
+        --env "AQUA_IMAGE_ID=${image_id}" \
+        --env "AQUA_BASE_DIGEST=${base_digest}" \
+        "${IMAGE}" \
+        python3 docker/env_lock.py
+}
+
+cmd_geometry() {
+    run_in_container env PYTHONPATH=/ws/src/aqua_world_gen python3 -m aqua_world_gen.geometry_cli "$@"
+}
+
+cmd_demo() {
+    local launch=(bash -c 'export PYTHONPATH="/ws/src/aqua_world_gen${PYTHONPATH:+:$PYTHONPATH}"; exec python3 scripts/pond_demo.py "$@"' aqua-demo)
+    if [[ "${1:-}" == "--headless" || "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+        run_in_container "${launch[@]}" "$@"
+        return
+    fi
+
+    [ -n "${DISPLAY:-}" ] || die "No X11 display found. Run on your desktop or use 'demo --headless'."
+    ensure_image
+    local display_flags=(-e DISPLAY -e QT_QPA_PLATFORM=xcb -v /tmp/.X11-unix:/tmp/.X11-unix:ro)
+    local auth_file="${XAUTHORITY:-$HOME/.Xauthority}"
+    if [ -f "$auth_file" ]; then
+        display_flags+=(-v "$auth_file:/tmp/aqua-xauthority:ro" -e XAUTHORITY=/tmp/aqua-xauthority)
+    fi
+    podman run --rm --userns=keep-id "${display_flags[@]}" \
+        -v "${ROOT}:/ws" -w /ws "${IMAGE}" "${launch[@]}" "$@"
+}
+
+cmd_mission() {
+    die "seeded missions are an M2 command; the runtime entry point is pending"
+}
+
+cmd_eval_batch() {
+    die "batch evaluation is an M4 command; the runtime entry point is pending"
+}
+
+cmd_shell() {
+    run_in_container bash
+}
+
+usage() {
+    cat <<'EOF'
+Usage: scripts/aqua <command> [arguments]
+
+Commands:
+  image [--force]        Build the pinned Podman image
+  build                  colcon build every package in the image
+  check [--fast|--sim]   Run the test entry point
+  env-lock               Print the pinned environment as JSON
+  geometry               Generate the pond world and Nav2 map (M1)
+  demo [--headless]      Collect debris in Gazebo
+  mission [args...]      Run one seeded mission (M2)
+  eval-batch [args...]   Run the evaluation campaign (M4)
+  shell                  Open a shell in the image
+
+Environment:
+  AQUA_IMAGE             Image tag (default: localhost/aquaclean:jazzy)
+EOF
+}
+
+main() {
+    local command="${1:-}"
+    [ -n "${command}" ] || { usage; exit 1; }
+    shift || true
+    case "${command}" in
+        image)       cmd_image "$@" ;;
+        build)       cmd_build "$@" ;;
+        check)       cmd_check "$@" ;;
+        env-lock)    cmd_env_lock "$@" ;;
+        geometry)    cmd_geometry "$@" ;;
+        demo)        cmd_demo "$@" ;;
+        mission)     cmd_mission "$@" ;;
+        eval-batch)  cmd_eval_batch "$@" ;;
+        shell)       cmd_shell "$@" ;;
+        -h|--help|help) usage ;;
+        *)           die "unknown command: ${command}" ;;
+    esac
+}
+
+main "$@"

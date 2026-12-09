@@ -1,0 +1,86 @@
+# AquaClean pinned development and evidence image.
+#
+# Base: Ubuntu 24.04 LTS (noble). ROS 2 Jazzy, Gazebo Harmonic via the
+# ros_gz vendor packages, and Nav2 all come from the ROS 2 apt repository.
+# The OSRF Gazebo repository is deliberately not mixed in: ros_gz vendors
+# Harmonic, and a second Gazebo installation would create an ABI conflict.
+#
+# packages.ros.org currently presents an osuosl.org certificate, so the
+# repository is consumed over HTTP. apt verifies the signed Release file,
+# and the exact installed versions are captured in config/environment.lock.json.
+# syntax=docker/dockerfile:1
+
+FROM docker.io/library/ubuntu:24.04
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG UID=1000
+ARG GID=1000
+
+ENV LANG=C.UTF-8
+ENV LC_ALL=C.UTF-8
+ENV ROS_DISTRO=jazzy
+ENV RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        gnupg \
+        locales \
+        lsb-release \
+        tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \
+        -o /usr/share/keyrings/ros-archive-keyring.gpg \
+    && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu noble main" \
+        > /etc/apt/sources.list.d/ros2.list
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        cmake \
+        git \
+        python3-colcon-common-extensions \
+        python3-numpy \
+        python3-opencv \
+        python3-pip \
+        python3-pytest \
+        python3-rosdep \
+        python3-yaml \
+        ros-jazzy-nav2-bringup \
+        ros-jazzy-navigation2 \
+        ros-jazzy-robot-state-publisher \
+        ros-jazzy-ros-base \
+        ros-jazzy-ros-gz \
+        ros-jazzy-rosidl-default-generators \
+        ros-jazzy-rosidl-default-runtime \
+        ros-jazzy-rviz2 \
+        ros-jazzy-xacro \
+    && rm -rf /var/lib/apt/lists/*
+
+# Keep the container user aligned with the invoking host user. Ubuntu's base
+# image already owns UID/GID 1000 as `ubuntu`, so rename that account rather
+# than creating a conflicting one. The host wrapper passes the real UID/GID,
+# and rootless Podman runs the container with --userns=keep-id.
+RUN set -eux; \
+    if getent passwd "${UID}" >/dev/null; then \
+        existing="$(getent passwd "${UID}" | cut -d: -f1)"; \
+        usermod --login aqua --home /home/aqua --move-home "${existing}"; \
+    else \
+        if ! getent group "${GID}" >/dev/null; then \
+            groupadd --gid "${GID}" aqua; \
+        fi; \
+        useradd --uid "${UID}" --gid "${GID}" --create-home --shell /bin/bash aqua; \
+    fi; \
+    echo "source /opt/ros/jazzy/setup.bash" >> /home/aqua/.bashrc; \
+    echo "if [ -f /ws/install/setup.bash ]; then source /ws/install/setup.bash; fi" >> /home/aqua/.bashrc
+
+COPY entrypoint.sh /usr/local/bin/aqua-entrypoint
+RUN chmod 0755 /usr/local/bin/aqua-entrypoint
+
+USER aqua
+WORKDIR /ws
+
+ENTRYPOINT ["/usr/local/bin/aqua-entrypoint"]
+CMD ["bash"]

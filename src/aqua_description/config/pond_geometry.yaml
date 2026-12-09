@@ -1,0 +1,14 @@
+# Canonical geometry shared by Gazebo, Nav2, and scenario placement.
+schema_version: 1
+
+basin:
+  width_m: 30.0
+  height_m: 30.0
+  wall_thickness_m: 0.4
+
+map:
+  resolution_m: 0.10
+  origin: {x: -15.0, y: -15.0, yaw: 0.0}
+
+dock_pose: {x: -13.0, y: -13.0, yaw: 0.0}
+robot_start: {x: -12.0, y: -12.0, yaw: 0.0}
